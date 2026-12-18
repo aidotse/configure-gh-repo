@@ -1,0 +1,371 @@
+/* ==========================================================================
+   Site look & feel. Re-brand here: every color and font is a token in the
+   first three blocks; everything below only reads tokens.
+   Type sizes are whole pixels on purpose: the theme scales its root size up
+   on wide screens, which would otherwise give fractional (blurry) sizes.
+   ========================================================================== */
+
+:root,
+[data-md-color-scheme="default"] {
+  --paper: #fcfcfb;    /* content sheet */
+  --pane: #f3f4f6;     /* header, tabs, left nav, right TOC */
+  --surface: #eff1f3;  /* code, signatures, search field */
+  --rule: #e1e4e8;     /* hairlines */
+  --ink: #1e2227;      /* body text and headings */
+  --nav: #3f4650;      /* left nav + right TOC: a step quieter than ink */
+  --muted: #5b636d;    /* secondary text, types */
+  --accent: #9e5a00;   /* links, active markers, focus ring (AA on paper and code surface) */
+  --admonition-rule: #8f979f;
+}
+
+[data-md-color-scheme="slate"] {
+  --paper: #1a1d22;
+  --pane: #141619;
+  --surface: #23272d;
+  --rule: #2c3138;
+  --ink: #e4e7eb;
+  --nav: #c3c9d1;
+  --muted: #959eaa;
+  --accent: #f0b54a;
+  --admonition-rule: #5f6873;
+}
+
+:root {
+  --font-text: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: "Commit Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --radius: 6px;
+  --measure: 72ch;
+  --measure-code: 92ch;
+}
+
+/* --- Fonts: self-hosted latin subsets, OFL (see docs/fonts/) ------------- */
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/instrument-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/instrument-sans-latin-wght-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Commit Mono";
+  src: url("../fonts/commit-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* --- Tokens -> theme variables (documented customization points) ---------- */
+
+:root,
+[data-md-color-scheme] {
+  --md-text-font-family: var(--font-text);
+  --md-code-font-family: var(--font-code);
+
+  --md-default-bg-color: var(--paper);
+  --md-default-bg-color--light: var(--pane);
+  --md-default-bg-color--lighter: var(--pane);
+  --md-default-bg-color--lightest: var(--surface);
+  --md-default-fg-color: var(--ink);
+  --md-default-fg-color--light: var(--muted);
+  --md-default-fg-color--lighter: var(--muted);
+  --md-default-fg-color--lightest: var(--rule);
+  --md-primary-fg-color: var(--ink);
+  --md-primary-fg-color--light: var(--muted);
+  --md-primary-fg-color--dark: var(--ink);
+  --md-primary-bg-color: var(--paper);
+  --md-primary-bg-color--light: var(--muted);
+  --md-accent-fg-color: var(--accent);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--accent) 12%, transparent);
+  --md-accent-bg-color: var(--paper);
+  --md-typeset-color: var(--ink);
+  --md-typeset-a-color: var(--accent);
+  --md-typeset-mark-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  --md-typeset-table-color: var(--rule);
+  --md-typeset-table-color--light: var(--surface);
+  --md-code-bg-color: var(--surface);
+  --md-code-bg-color--light: var(--surface);
+  --md-code-bg-color--lighter: var(--rule);
+  --md-code-fg-color: var(--ink);
+  --md-admonition-bg-color: var(--surface);
+  --md-admonition-fg-color: var(--ink);
+  --md-footer-bg-color: var(--pane);
+  --md-footer-bg-color--dark: var(--pane);
+  --md-footer-fg-color: var(--muted);
+  --md-footer-fg-color--light: var(--muted);
+  --md-footer-fg-color--lighter: var(--muted);
+  --md-shadow-z1: none;
+  --md-shadow-z2: 0 0 0 1px var(--rule); /* floating popovers: a hairline ring, no shadow */
+  --md-shadow-z3: 0 0 0 1px var(--rule);
+
+  /* Syntax: one hue. Structure in ink/muted, literals in accent. */
+  --md-code-hl-color: var(--accent);
+  --md-code-hl-color--light: color-mix(in srgb, var(--accent) 14%, transparent);
+  --md-code-hl-keyword-color: var(--ink);
+  --md-code-hl-function-color: var(--ink);
+  --md-code-hl-name-color: var(--ink);
+  --md-code-hl-variable-color: var(--ink);
+  --md-code-hl-constant-color: var(--ink);
+  --md-code-hl-number-color: var(--accent);
+  --md-code-hl-string-color: var(--accent);
+  --md-code-hl-special-color: var(--ink);
+  --md-code-hl-operator-color: var(--muted);
+  --md-code-hl-punctuation-color: var(--muted);
+  --md-code-hl-comment-color: var(--muted);
+  --md-code-hl-generic-color: var(--muted);
+
+  --md-mermaid-font-family: var(--font-text);
+  --md-mermaid-node-bg-color: var(--surface);
+  --md-mermaid-node-fg-color: var(--muted);
+  --md-mermaid-edge-color: var(--muted);
+  --md-mermaid-label-bg-color: var(--paper);
+  --md-mermaid-label-fg-color: var(--ink);
+
+  --doc-symbol-parameter-fg-color: var(--muted);
+  --doc-symbol-type_parameter-fg-color: var(--muted);
+  --doc-symbol-attribute-fg-color: var(--muted);
+  --doc-symbol-function-fg-color: var(--muted);
+  --doc-symbol-method-fg-color: var(--muted);
+  --doc-symbol-class-fg-color: var(--muted);
+  --doc-symbol-type_alias-fg-color: var(--muted);
+  --doc-symbol-module-fg-color: var(--muted);
+}
+
+/* Modern variant: rgb triplets used by its search dialog and overlays */
+[data-md-color-scheme="default"] { --color-foreground: 30 34 39; --color-background: 252 252 251; --color-background-subtle: 243 244 246; --color-backdrop: 243 244 246; }
+[data-md-color-scheme="slate"]   { --color-foreground: 228 231 235; --color-background: 26 29 34; --color-background-subtle: 20 22 25; --color-backdrop: 20 22 25; }
+
+/* --- Base ----------------------------------------------------------------- */
+
+body { -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+
+/* Content area width (documented customization). */
+.md-grid { max-width: 1440px; }
+.md-main__inner { margin-top: 0; }
+/* let the paper sheet run down to the footer on short pages */
+.md-main { display: flex; flex-direction: column; }
+.md-main__inner { flex-grow: 1; height: auto; width: 100%; }
+.md-content__inner { margin-top: 0; padding-top: 32px; }
+
+/* --- Depth: panes tinted, content on paper -------------------------------- */
+
+body, .md-container { background-color: var(--pane); }
+.md-content { background-color: var(--paper); }
+.md-header { background-color: var(--pane); color: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.md-header--shadow, .md-header--lifted { box-shadow: none; }
+.md-header__button.md-logo { margin: 0 0 0 8px; padding: 8px 0; }
+.md-header__button.md-logo :is(img, svg) { height: 24px; width: auto; }
+.md-header__inner { padding-left: 8px; padding-right: 8px; }
+.md-header__title { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin-left: 8px; }
+.md-header__button { color: var(--muted); }
+.md-header__button:hover { color: var(--ink); opacity: 1; }
+.md-search__button { font-size: 14px; color: var(--muted); background-color: var(--surface); box-shadow: none; }
+.md-source { font-size: 13px; color: var(--muted); }
+.md-skip { font-size: 14px; }
+
+.md-tabs { background-color: var(--pane); color: var(--nav); box-shadow: 0 1px 0 var(--rule); }
+[dir] .md-tabs__list { margin-left: 4px; margin-right: 4px; }
+.md-tabs__item { padding-left: 12px; padding-right: 12px; }
+.md-tabs__link { font-size: 14px; opacity: 1; color: var(--muted); }
+.md-tabs__link:hover { color: var(--ink); }
+.md-tabs__item--active { font-weight: 500; border-bottom: 2px solid var(--accent); }
+.md-tabs__item--active .md-tabs__link { color: var(--ink); }
+
+/* --- Typeset: 16px base, ratio 1.2, whole pixels -------------------------- */
+
+.md-typeset { font-size: 16px; line-height: 1.6; letter-spacing: 0; color: var(--ink); }
+.md-typeset :is(h1, h2, h3, h4) { color: var(--ink); font-weight: 600; line-height: 1.25; letter-spacing: 0; }
+.md-typeset h1 { font-size: 33px; letter-spacing: -.015em; margin: 0 0 24px; }
+.md-typeset h2 { font-size: 23px; letter-spacing: -.01em; margin: 40px 0 12px; }
+.md-typeset h3 { font-size: 19px; margin: 32px 0 8px; }
+.md-typeset h4 { font-size: 16px; margin: 24px 0 6px; }
+.md-typeset :is(h5, h6) { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
+
+.md-typeset :is(p, ul, ol, dl, blockquote, hr, h1, h2, h3, h4, .admonition, details:not(.mkdocstrings-source), .md-typeset__scrollwrap) {
+  max-width: var(--measure);
+}
+.md-typeset pre { max-width: var(--measure-code); }
+
+.md-typeset a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.md-typeset a:hover { color: var(--accent); text-decoration-color: currentcolor; }
+.md-typeset .headerlink { color: var(--muted); text-decoration: none; }
+.md-typeset hr { border-bottom: 1px solid var(--rule); }
+
+.md-typeset code { font-size: 14px; padding: 1px 5px; border-radius: 4px; background: var(--surface); color: var(--ink); }
+.md-typeset a code { color: inherit; background: none; padding: 0; }
+.md-typeset pre > code { font-size: 14px; line-height: 22px; padding: 16px 20px; border-radius: var(--radius); }
+.md-typeset .highlight { border-radius: var(--radius); }
+.md-typeset .highlighttable .linenos { font-size: 12px; }
+.md-typeset .md-code__nav { background: transparent; }
+.md-typeset .md-code__button { color: var(--muted); }
+
+.md-typeset table:not([class]) { font-size: 15px; border: 0; border-radius: 0; box-shadow: none; }
+.md-typeset table:not([class]) th { background: transparent; font-weight: 600; border-bottom: 1px solid var(--rule); }
+.md-typeset table:not([class]) td { border-top: 1px solid var(--rule); }
+
+.md-typeset :is(.admonition, details) {
+  font-size: 15px;
+  background: var(--surface);
+  border: 0;
+  border-left: 2px solid var(--admonition-rule);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  box-shadow: none;
+}
+.md-typeset :is(.admonition, details) > :is(.admonition-title, summary) { background: transparent; font-weight: 600; }
+.md-typeset :is(.admonition, details) > :is(.admonition-title, summary)::before { background-color: var(--muted); }
+
+/* Breadcrumb (navigation.path) */
+.md-path { font-size: 13px; color: var(--muted); }
+
+/* --- Left nav: quiet, Starlight-like rows --------------------------------- */
+
+.md-nav { font-size: 14px; line-height: 21px; }
+.md-nav__list { gap: 0; }
+.md-nav--primary .md-nav__link { color: var(--nav); padding: 5px 12px; margin: 0; border-radius: 4px; }
+.md-nav--primary .md-nav__link:hover { color: var(--ink); background: transparent; }
+.md-nav--primary .md-nav__item .md-nav__link--active {
+  color: var(--ink);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+  border-radius: 0 4px 4px 0;
+}
+/* Desktop pane: api-autonav nests the package as its own section ("my_cool_project" label + a
+   "my_cool_project" page + its modules). Drop that inner label and indent so the API tab reads
+   Overview / my_cool_project / pipeline, like a flat module list. The mobile drawer keeps the
+   theme's native drill-down. */
+@media screen and (min-width: 76.25em) {
+  .md-nav--primary .md-nav[data-md-level="1"] > .md-nav__list > .md-nav__item--section > .md-nav__link { display: none; }
+  .md-nav--primary .md-nav[data-md-level="2"] > .md-nav__list { margin: 0; }
+  .md-nav--primary .md-nav__item--section { margin-top: 0; }
+  /* row edge 4px in, text at 16px: same left edge as the site name and the tab labels */
+  .md-sidebar--primary .md-nav--primary { margin: 0 12px 0 4px; }
+}
+/* API module entries: plain names, no "mod" symbol, text face like the rest of the nav */
+.md-nav .doc-symbol { display: none; }
+.md-nav .md-ellipsis:has(.doc-symbol) { font-family: inherit; font-size: inherit; }
+.md-path .md-ellipsis:has(.doc-symbol) { font-size: inherit; }
+
+/* --- Right TOC: same tone as the left nav, smaller ---------------------------- */
+
+.md-nav--secondary, .md-nav--secondary .md-nav { font-size: 13px; line-height: 19px; }
+.md-nav--secondary .md-nav__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.md-nav--secondary .md-nav__link { color: var(--nav); font-weight: 400; padding: 3px 12px; }
+.md-nav--secondary .md-nav__link:hover { color: var(--ink); background: transparent; }
+.md-nav--secondary .md-nav__link--active,
+.md-nav--secondary .md-nav__link--active code { color: var(--ink); background: transparent; }
+/* Zensical wraps TOC titles in `.md-typeset`; inherit the link colour instead of the body ink. */
+.md-nav__link .md-typeset { font-size: inherit; line-height: inherit; color: inherit; }
+.md-nav__link .md-typeset code { background: none; padding: 0; font-size: inherit; }
+
+/* Pane widths in px so they don't grow with the theme's wide-screen root scaling. */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary { width: 264px; }
+  .md-sidebar--secondary { width: 224px; }
+  .md-sidebar { padding-top: 20px; }
+}
+
+/* --- Footer --------------------------------------------------------------- */
+
+.md-footer, .md-footer-meta { background-color: var(--pane); color: var(--muted); }
+.md-copyright { font-size: 13px; color: var(--muted); }
+
+/* --- Home: name, lead, badges, content ----------------------------------- */
+
+.md-typeset .home { display: flex; flex-direction: column; }
+.md-typeset .home > * { order: 3; margin-top: 0; }
+.md-typeset .home > h1 { order: 0; font-size: 40px; letter-spacing: -.02em; margin-bottom: 8px; }
+.md-typeset .home > h1 .headerlink { display: none; }
+.md-typeset .home > h1 + p:has(img) + p { order: 1; font-size: 19px; line-height: 1.5; color: var(--muted); margin-bottom: 16px; }
+.md-typeset .home > h1 + p:has(img) { order: 2; margin-bottom: 32px; }
+.md-typeset .home > h2 { margin-top: 24px; }
+
+/* --- API reference: the crafted part -------------------------------------- */
+
+.md-typeset .doc-heading { font-weight: 600; }
+.md-typeset .doc-object-name { font-family: var(--font-code); font-weight: 400; letter-spacing: 0; }
+.md-typeset h1 .doc-object-name { font-size: 28px; }
+.md-typeset code.doc-symbol-heading {
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+  background: none;
+  padding: 0;
+  margin-right: 8px;
+  vertical-align: baseline;
+}
+.md-typeset h1 code.doc-symbol-heading { font-size: 16px; }
+.md-typeset .doc-label code { font-family: var(--font-text); font-size: 12px; border: 0; background: none; padding: 0; color: var(--muted); }
+
+/* Signature panel */
+.md-typeset .doc-signature pre { margin: 8px 0 16px; }
+.md-typeset .doc-signature pre > code { padding: 12px 18px; }
+.md-typeset .doc-signature .md-code__nav { display: none; }
+.md-typeset .doc-signature :is(.n, .nf, .fm, .bp) { color: var(--ink); }
+.md-typeset .doc-signature :is(.p, .o) { color: var(--muted); }
+.md-typeset .doc-signature .n > span[title],
+.md-typeset .doc-signature .n > a,
+.md-typeset .doc-signature .autorefs { color: var(--muted); text-decoration-color: var(--rule); }
+
+.md-typeset div.doc-contents:not(.first) { border-left: 1px solid var(--rule); padding-left: 24px; margin-left: 0; }
+.md-typeset .doc-class-bases { font-size: 14px; color: var(--muted); }
+.md-typeset .doc-class-bases code { background: none; padding: 0; }
+.md-typeset .doc-class-bases a { color: inherit; text-decoration-color: var(--rule); }
+
+/* Fields (Parameters / Returns / Raises): definition grid from overrides/mkdocstrings */
+.md-typeset .doc-section-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+.md-typeset p:has(> .doc-section-title) { margin: 24px 0 8px; }
+.md-typeset dl.doc-fields { margin: 0 0 16px; max-width: 760px; }
+.md-typeset .doc-field {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  column-gap: 24px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+}
+.md-typeset .doc-field:first-child { border-top: 0; }
+.md-typeset .doc-field > dt { margin: 0; font-family: var(--font-code); font-size: 14px; line-height: 22px; }
+.md-typeset .doc-field > dt code { background: none; padding: 0; font-size: inherit; }
+.md-typeset .doc-field-name { color: var(--ink); }
+.md-typeset .doc-field-type { display: block; color: var(--muted); }
+.md-typeset .doc-field-type code { color: inherit; }
+.md-typeset .doc-field-type a { color: inherit; text-decoration-color: var(--rule); }
+.md-typeset .doc-field > dd { margin: 0; font-size: 15px; }
+.md-typeset .doc-field > dd > :is(p, .doc-md-description > p) { margin: 0; }
+@media (max-width: 600px) {
+  .md-typeset .doc-field { grid-template-columns: 1fr; row-gap: 2px; }
+}
+
+/* Source view: one quiet line until opened */
+.md-typeset .doc details.mkdocstrings-source { background: none; border: 0; padding: 0; margin: 4px 0 16px; max-width: none; font-size: 13px; }
+.md-typeset .doc details.mkdocstrings-source > summary { color: var(--muted); font-weight: 400; padding: 2px 0 2px 20px; margin: 0; background: none; }
+.md-typeset .doc details.mkdocstrings-source > summary::before { left: 0; width: 13px; height: 13px; top: 6px; }
+.md-typeset .doc details.mkdocstrings-source > summary::after { display: none; }
+.md-typeset .doc details.mkdocstrings-source > summary code { background: none; padding: 0; color: var(--muted); font-size: 13px; }
+
+.md-typeset .mermaid { text-align: left; max-width: var(--measure-code); }
+
+/* --- Motion --------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

@@ -57,6 +57,9 @@ public/
 /public
 docs/_build/
 docs/exported/
+# Copied in from README.md and LICENSE.md by `poe docs` on every build.
+docs/index.md
+docs/LICENSE.md
 
 # ── Hydra run outputs ──────────────────────────────────────────────────
 outputs/
@@ -107,7 +110,3 @@ Thumbs.db
 .ipynb_checkpoints/
 profile_default/
 ipython_config.py
-
-# Copied in by `poe docs` from README.md and LICENSE.md on every build.
-docs/index.md
-docs/LICENSE.md

@@ -2,7 +2,7 @@
 # Anything not listed keeps the tool's default.
 
 [ruleset]
-required_checks = ["core-pipeline / quality", "core-pipeline / test-matrix"]
+required_checks = ["core-pipeline / quality", "core-pipeline / test-matrix", "core-pipeline / docs"]
 
 [release]
 deploy_key = true

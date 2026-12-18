@@ -14,6 +14,7 @@ uv run poe lint            # pre-commit on all files: ruff format + lint, mypy (
 uv run poe test            # pytest + coverage (fails under 80%); narrow with `uv run poe test 1 tests/unit/test_x.py`
 uv run poe deps-check      # deptry: unused / missing / misplaced dependencies
 uv run poe test-all        # the test suite on every supported Python version (nox)
+uv run poe check-wheel     # build the wheel, install it into a clean environment and import it
 uv run poe docs --strict   # docs build (run `poe test` first: the site embeds its reports)
 ```
 

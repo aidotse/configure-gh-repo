@@ -224,6 +224,21 @@ args = [
 cmd = "uv build"
 help = "Build the wheel + sdist into dist/."
 
+# Smoke-test the built package: build the sdist, then the wheel from it, install the wheel into a fresh environment and
+# import the package. Tests run from the source tree, so they never notice a module or data file left out of the wheel.
+# `python -I` keeps the current directory off sys.path, so the import can't fall back to the source tree. Extend the
+# import line to touch what your package loads at run time (a CLI's `--help`, a bundled template, ...).
+[tool.poe.tasks.check-wheel]
+shell = """
+  out=$(mktemp -d)
+  uv build --quiet --out-dir "$out"
+  uv run --isolated --no-project --with "$out"/*.whl \
+    python -I -c 'import configure_gh_repo; print("imported", configure_gh_repo.__name__, "from", configure_gh_repo.__file__)'
+  uv run --isolated --no-project --with "$out"/*.whl configure-gh-repo --help > /dev/null
+  echo "configure-gh-repo --help runs from the wheel"
+"""
+help = "Build the wheel, import it and run the CLI in a clean environment."
+
 # Bump the version from conventional commits: computes the next version, updates the
 # CHANGELOG, commits it, and creates the git tag. Push commit + tag afterwards.
 [tool.poe.tasks.bump]

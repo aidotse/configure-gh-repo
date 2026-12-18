@@ -19,6 +19,14 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Run by hand (Actions > CI/CD > Run workflow) to redeploy the docs without a release, e.g.
+  # after enabling Pages. Runs the quality gate first; never bumps or publishes.
+  workflow_dispatch:
+    inputs:
+      redeploy_docs:
+        description: "Rebuild and redeploy the docs site (default branch only)"
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -38,8 +46,9 @@ jobs:
       pages: write
     uses: ./.github/workflows/reusable-pipeline.yml
     with:
-      build_docker: false  # a command-line tool, distributed through PyPI
+      build_docker: false  # a command-line tool, no container image
       publish_pypi: false  # installed from git (see README.md), not from PyPI
+      redeploy_docs: ${{ inputs.redeploy_docs == true }}
     # `inherit` forwards this repo's secrets (e.g. RELEASE_TOKEN) to the called workflow;
     # safe here because both files live in this same repo. zizmor flags blanket inherit.
     secrets: inherit # zizmor: ignore[secrets-inherit]

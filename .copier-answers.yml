@@ -1,0 +1,14 @@
+# This file is managed by Copier; do not edit it by hand.
+# It records the answers used to generate this project so that `copier update`
+# can re-apply future improvements from the PyMaxQ template.
+_commit: v0.5.0
+_src_path: https://github.com/aidotse/pymaxq
+author: Mauricio Muñoz
+ci_platform: github
+description: Apply and check a hardened baseline of GitHub repository settings
+docs_url: https://aidotse.github.io/configure-gh-repo
+email: mauricio.munoz@ai.se
+group: aidotse
+package_name: configure_gh_repo
+project_name: configure-gh-repo
+repo_url: https://github.com/aidotse/configure-gh-repo

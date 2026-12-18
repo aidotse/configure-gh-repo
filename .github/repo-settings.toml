@@ -1,0 +1,11 @@
+# This repository's own settings, applied with `uv run configure-gh-repo apply` (see README.md).
+# Anything not listed keeps the tool's default.
+
+[ruleset]
+required_checks = ["core-pipeline / quality", "core-pipeline / test-matrix"]
+
+[release]
+deploy_key = true
+
+[pages]
+enabled = true

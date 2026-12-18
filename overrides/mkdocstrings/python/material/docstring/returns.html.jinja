@@ -1,0 +1,21 @@
+{#- mkdocstrings-python block override: list-style Returns as a definition grid (see parameters). -#}
+{% extends "_base/docstring/returns.html.jinja" %}
+{% block list_style scoped %}
+  {% import "language.html.jinja" as lang with context %}
+  <p><span class="doc-section-title">{{ (section.title or lang.t("Returns:")).rstrip(":") }}</span></p>
+  <dl class="doc-fields">
+    {% for returns in section.value %}
+      <div class="doc-field doc-section-item">
+        <dt>
+          {% if returns.name %}<code class="doc-field-name">{{ returns.name }}</code>{% endif %}
+          {% if returns.annotation %}
+            <span class="doc-field-type">{% with expression = returns.annotation, backlink_type = "returned-by" %}<code>{% include "expression.html.jinja" with context %}</code>{% endwith %}</span>
+          {% endif %}
+        </dt>
+        <dd class="doc-md-description">
+          {{ returns.description|convert_markdown(heading_level, html_id, autoref_hook=autoref_hook) }}
+        </dd>
+      </div>
+    {% endfor %}
+  </dl>
+{% endblock list_style %}

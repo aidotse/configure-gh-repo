@@ -1,0 +1,21 @@
+{#- Theme override (Zensical custom_dir). Kept to block-level hooks only, so upgrades stay low-risk. -#}
+{% extends "base.html" %}
+
+{#- Self-hosted fonts are declared in stylesheets/site.css; preload the text face so it lands first. -#}
+{% block fonts %}
+  <link rel="preload" href="{{ 'fonts/instrument-sans-latin-wght-normal.woff2' | url }}" as="font" type="font/woff2" crossorigin>
+{% endblock %}
+
+{% block content %}
+  {#- Zensical leaves page.is_homepage undefined, so detect the root page by its URL. -#}
+  {% if page.url == "" %}
+    <div class="home">{{ super() }}</div>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+  {#- Math: load MathJax only on pages that contain arithmatex output. Default MathJax delimiters
+      (\( \) and \[ \]) match arithmatex's generic mode, so no config script is needed. -#}
+  {% if page.content and "arithmatex" in page.content %}
+    <script async src="https://unpkg.com/mathjax@3/es5/tex-chtml.js"></script>
+  {% endif %}
+{% endblock %}

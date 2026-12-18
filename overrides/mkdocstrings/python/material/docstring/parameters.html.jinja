@@ -1,0 +1,39 @@
+{#- mkdocstrings-python block override (documented "custom_templates" mechanism): render the
+    list-style Parameters section as a definition grid -- name, type = default, description --
+    instead of "name (type) – description". Styled by .doc-fields in docs/stylesheets/site.css. -#}
+{% extends "_base/docstring/parameters.html.jinja" %}
+{% block list_style scoped %}
+  {% import "language.html.jinja" as lang with context %}
+  <p><span class="doc-section-title">{{ (section.title or lang.t("Parameters:")).rstrip(":") }}</span></p>
+  <dl class="doc-fields">
+    {% for parameter in section.value %}
+      <div class="doc-field doc-section-item">
+        <dt>
+          {% if config.parameter_headings %}
+            {% filter heading(
+                heading_level + 1,
+                role="parameter",
+                id=html_id ~ "(" ~ parameter.name ~ ")",
+                class="doc doc-heading doc-heading-parameter",
+                toc_label=parameter.name,
+                skip_inventory=config.skip_local_inventory,
+              ) %}<code class="doc-field-name">{{ parameter.name }}</code>{% endfilter %}
+          {% else %}
+            <code class="doc-field-name">{{ parameter.name }}</code>
+          {% endif %}
+          {% if parameter.annotation or parameter.default %}
+            <span class="doc-field-type">
+              {%- if parameter.annotation -%}
+                {% with expression = parameter.annotation, backlink_type = "used-by" %}<code>{% include "expression.html.jinja" with context %}</code>{% endwith %}
+              {%- endif -%}
+              {%- if parameter.default %} = {% with expression = parameter.default, backlink_type = "used-by" %}<code>{% include "expression.html.jinja" with context %}</code>{% endwith %}{% endif -%}
+            </span>
+          {% endif %}
+        </dt>
+        <dd class="doc-md-description">
+          {{ parameter.description|convert_markdown(heading_level, html_id, autoref_hook=autoref_hook) }}
+        </dd>
+      </div>
+    {% endfor %}
+  </dl>
+{% endblock list_style %}

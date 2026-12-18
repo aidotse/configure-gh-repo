@@ -56,11 +56,13 @@ def _explain_push_failure() -> None:
         "This is almost always a branch-protection authorization issue, not a bug: the\n"
         "release push needs permission to update the protected default branch.\n"
         "\n"
-        "Grant it one of two ways (see your project's CI/release setup docs):\n"
-        "  - add a branch-protection/ruleset bypass for the CI actor "
-        "(e.g. github-actions[bot]), or\n"
+        "Grant it one of these ways (see 'Repository settings' in docs/user-guide.md):\n"
+        "  - GitHub (recommended): a write-access deploy key, stored as the RELEASE_DEPLOY_KEY\n"
+        "    secret of the `release` environment, with a ruleset bypass for deploy keys, or\n"
         "  - create a token with 'contents: write' that is allowed to bypass protection\n"
-        "    and expose it to this job (GitHub: the RELEASE_TOKEN secret; GitLab: CI_REPO_ACCESS).\n",
+        "    and expose it to this job (GitHub: the RELEASE_TOKEN secret; GitLab: CI_REPO_ACCESS), or\n"
+        "  - add a branch-protection/ruleset bypass for the CI actor (e.g. github-actions[bot]),\n"
+        "    where allowed: a repository ruleset in a GitHub organisation rejects it.\n",
         file=sys.stderr,
     )
 

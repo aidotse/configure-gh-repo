@@ -5,20 +5,29 @@
 # `.jinja` file and does not live under `template/`, so editing it silently changes every
 # generated project. Keep it generic — no template-repo-specific logic. Behaviour is toggled by the
 # caller (see .github/workflows/ci.yml here, and template/.github/workflows/ci.yml.jinja in
-# generated projects) via the build_docker / publish_pypi inputs below.
+# generated projects) via the inputs below.
 #
 # CONCEPT (same as GitLab): on push to main, `cz bump` computes the next version from
 # conventional commits. If there is something to release it writes CHANGELOG + tag, and
 # publish/docs/release run as a CONTINUATION (via `needs:`) in this same run -- never via
-# a tag-triggered workflow (a GITHUB_TOKEN-pushed tag would not re-trigger anyway, and the
-# bump commit carries [skip ci]).
+# a tag-triggered workflow (the caller doesn't trigger on tags, and the bump commit carries
+# [skip ci]).
+#
+# REQUIRED CHECKS: `quality`, `test-matrix` and `docs` run on every PR, so a ruleset can require
+# them. Called from a job named `core-pipeline`, they report as `core-pipeline / quality` etc.;
+# a ruleset that requires the bare job name waits forever. Keep them unconditional on PRs: a job
+# skipped by its own `if:` reports success without having run.
 #
 # Actions are SHA-pinned (with a version comment, kept current by Renovate) for supply-chain
 # safety and to satisfy zizmor's unpinned-uses check.
 #
-# REQUIRED SETUP (see docs/getting-started.md):
-#   - Allow the workflow to push to the protected `main` branch (branch-protection bypass
-#     for github-actions[bot], or a PAT in `secrets.RELEASE_TOKEN` used below if set).
+# REQUIRED SETUP (see "Repository settings" in docs/user-guide.md):
+#   - Allow the workflow to push to the protected `main` branch. Preferred: a write-access
+#     deploy key, its private half in the secret RELEASE_DEPLOY_KEY of a `release` environment
+#     limited to `main`, and a ruleset on `main` whose bypass list is "Deploy keys". Nothing
+#     expires and no person's account is involved. Alternatives: a PAT in `secrets.RELEASE_TOKEN`
+#     allowed to bypass protection, or a bypass for github-actions[bot] where one is allowed
+#     (a repository ruleset in an organisation rejects GitHub Actions as a bypass actor).
 #   - GitHub Pages: enable it once by hand -- Settings > Pages > Source = "GitHub Actions" --
 #     BEFORE your first release. CI cannot enable Pages itself (creating the site needs
 #     administration:write, which the default GITHUB_TOKEN never has). Until it is enabled the
@@ -56,6 +65,16 @@ on:
         required: false
         type: boolean
         default: false
+      check_wheel:
+        description: "Build the wheel and import it in a clean environment (poe check-wheel)"
+        required: false
+        type: boolean
+        default: true
+      redeploy_docs:
+        description: "Rebuild and deploy the docs site from the default branch, without a release"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -89,6 +108,11 @@ jobs:
         run: |
           uv run poe test 4
           uv run poe export-test-artifacts
+      # Tests run from the source tree, so they can't see a module or data file missing from
+      # the wheel. This installs the built wheel into a fresh environment and imports it.
+      - name: Smoke-test the built wheel
+        if: inputs.check_wheel
+        run: uv run poe check-wheel
       - name: Upload test artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -122,16 +146,26 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The `release` environment holds RELEASE_DEPLOY_KEY. Limit it to `main` (Settings >
+    # Environments) so no other branch's workflow can read the key. GitHub creates the
+    # environment on the first run if it doesn't exist.
+    environment: release
     permissions:
       contents: write
     outputs:
       bumped: ${{ steps.cz.outputs.bumped }}
       version: ${{ steps.cz.outputs.version }}
     steps:
+      # The push credential, in order of preference: a deploy key (ssh-key, used when the
+      # RELEASE_DEPLOY_KEY secret is set), then a RELEASE_TOKEN PAT, then the built-in token. Only
+      # the first two can be given a ruleset bypass on a protected `main`; see REQUIRED SETUP.
+      # Unlike the built-in token, a deploy-key push starts workflows: the bump commit's
+      # [skip ci] stops it from starting another run, and the tag matches no trigger.
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1  # zizmor: ignore[artipacked]
         with:
           fetch-depth: 0
           fetch-tags: true
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
           token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
       - name: Install uv
         uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
@@ -239,15 +273,39 @@ jobs:
           cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache
           cache-to: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache,mode=max
 
+  # Builds the site on every run, so a change that breaks it fails its PR rather than the
+  # release after the merge; it is one of the required checks. On a release it builds the new
+  # tag and hands the site to deploy-docs; on a manual run with redeploy_docs it does the same
+  # for the default branch. Otherwise it keeps the site as an artifact, to preview it.
   docs:
-    needs: bump
-    if: needs.bump.outputs.bumped == 'true'
+    needs: [quality, bump]
+    # `bump` is skipped outside a push to main; `!cancelled()` lets this job run anyway.
+    if: ${{ !cancelled() && needs.quality.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      deploy: ${{ steps.target.outputs.deploy }}
     steps:
+      - name: Choose what to build
+        id: target
+        env:
+          BUMPED: ${{ needs.bump.outputs.bumped }}
+          VERSION: ${{ needs.bump.outputs.version }}
+          REDEPLOY: ${{ inputs.redeploy_docs && github.ref == 'refs/heads/main' }}
+        run: |
+          if [ "$BUMPED" = "true" ]; then
+            echo "ref=v${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+            echo "deploy=${REDEPLOY}" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
-          ref: "v${{ needs.bump.outputs.version }}"
+          ref: ${{ steps.target.outputs.ref }}
+          # hatch-vcs derives the package version from the tags.
+          fetch-depth: 0
+          fetch-tags: true
           persist-credentials: false
       - name: Install uv
         uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
@@ -262,13 +320,23 @@ jobs:
         run: |
           uv sync
           uv run poe docs
+      - name: Upload the site, for preview
+        if: steps.target.outputs.deploy != 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: docs-site
+          path: public/
+          retention-days: 7
       - name: Upload Pages artifact
+        if: steps.target.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: public
 
   deploy-docs:
     needs: docs
+    # `docs` itself runs under `!cancelled()`, so this job needs its own status check too.
+    if: ${{ !cancelled() && needs.docs.result == 'success' && needs.docs.outputs.deploy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

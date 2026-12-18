@@ -162,7 +162,8 @@ to push the version bump, and **how that plays out differs by platform** (detail
 
 - **GitHub** — the credential is *conditional on protection*. Leave the default branch unprotected and the built-in
     token pushes the release itself with no extra credential (but then `main` isn't protected, defeating the reviewed-PR
-    workflow); protect it and you must add a `RELEASE_TOKEN` or a `github-actions[bot]` bypass so the bump can land.
+    workflow); protect it and the bump needs a way past the protection: a deploy key (recommended), a `RELEASE_TOKEN`,
+    or a `github-actions[bot]` bypass where one is allowed.
 - **GitLab** — the credential is *required either way*. The pipeline authenticates the push as `oauth2:$CI_REPO_ACCESS`
     (the built-in `CI_JOB_TOKEN` can't push commits back), and GitLab protects the default branch out of the box, so
     `CI_REPO_ACCESS` is not optional.
@@ -186,17 +187,93 @@ configure a [GitLab Renovate runner](https://docs.renovatebot.com/modules/platfo
 
 ### If On GitHub...
 
-- **Settings → Actions → General → Workflow permissions**: set **Read and write permissions** so the release workflow
-    can push the bump commit/tag and create releases.
-- **Branch protection** on `main`: enable **Require a pull request before merging** so collaborators can't push directly
-    (the local `no-commit-to-branch` hook only guards each clone). Then let the release workflow push the bump — either
-    add a bypass for `github-actions[bot]`, or create a fine-grained PAT with `contents: write`, store it as the
-    `RELEASE_TOKEN` secret (the workflow prefers it over `GITHUB_TOKEN`), and allow it to bypass protection.
+Do these once, as a repository admin, right after the first push to `main`. Do them in this order: once the ruleset is
+active, nobody can push to `main` directly.
+
+#### Pull requests
+
+Under **Settings → General → Pull Requests**:
+
+- **Allow merge commits only**: untick *Allow squash merging* and *Allow rebase merging*. Releases are computed from
+    each commit's Conventional Commit message, which the `commit-msg` hook has already checked. A merge commit keeps
+    those commits; a squash replaces them with the PR title, which nothing checks.
+- Tick **Always suggest updating pull request branches** and **Automatically delete head branches**.
+
+#### Actions
+
+Under **Settings → Actions → General**:
+
+- **Workflow permissions**: choose **Read repository contents and packages permissions**, and untick **Allow GitHub
+    Actions to create and approve pull requests**. `ci.yml` grants each job the permissions it needs, so the read-only
+    default works and is the safer one.
+- **Actions permissions**: tick **Require actions to be pinned to a full-length commit SHA**. GitHub then refuses an
+    action referenced by tag, backing up the `zizmor` check in `poe lint`.
+- **Approval for running fork pull request workflows**: choose **Require approval for all external contributors**. The
+    default asks only for a person's first PR; after that their PRs run CI unreviewed.
+
+#### Protect `main` with a ruleset
+
+Under **Settings → Rules → Rulesets → New ruleset → New branch ruleset**, create a ruleset with:
+
+- **Enforcement status**: *Active*. **Target branches**: *Include default branch*.
+- **Restrict deletions** and **Block force pushes**.
+- **Require a pull request before merging**: 0 required approvals (raise it once the team is big enough to review every
+    change), *Require conversation resolution before merging*, and *Allowed merge methods*: *Merge* only.
+- **Require status checks to pass**, with *Require branches to be up to date before merging*, and these checks, each
+    from *GitHub Actions*: `core-pipeline / quality`, `core-pipeline / test-matrix` and `core-pipeline / docs`.
+- **Bypass list**: *Deploy keys* only, set up in the next step. Add nobody else.
+
+Check names matter. A job in the shared `reusable-pipeline.yml` reports as `<calling job> / <job>`, so a ruleset that
+requires the bare `quality` waits forever. A required job skipped by its own `if:` reports success without having run,
+so required jobs stay unconditional on PRs; and a workflow that doesn't run at all (a path filter, `[skip ci]`) leaves
+its checks pending, so the PR can't merge. If the repository also has classic branch protection (**Settings →
+Branches**), delete it once the ruleset is active: both apply, and having one set of rules is easier to reason about.
+
+#### Let the release push past the ruleset
+
+The `bump` job pushes the version bump commit and tag to `main`, which the ruleset now protects. The recommended way to
+let it through needs no token and nothing that expires:
+
+1. Generate an SSH key pair: `ssh-keygen -t ed25519 -N "" -C release -f release-key`.
+1. Add the public half (`release-key.pub`) as a deploy key with **Allow write access** (**Settings → Deploy keys**).
+1. Create an environment named `release` (**Settings → Environments**), limit its *Deployment branches and tags* to
+    `main`, and store the private half (`release-key`) there as the secret `RELEASE_DEPLOY_KEY`.
+1. Delete the local key pair.
+
+The `bump` job runs in the `release` environment and checks out with that key, so its push is the deploy key's, which
+the ruleset lets through. Because the environment admits only `main`, no other branch's workflow can read the key. A
+push with a deploy key starts workflows, unlike one with the built-in token; the bump commit's `[skip ci]` keeps it from
+starting a second pipeline. To rotate the key, delete the deploy key and the secret and repeat the steps.
+
+Alternatives:
+
+- **A personal access token**: a fine-grained PAT with `contents: write`, stored as the `RELEASE_TOKEN` secret and added
+    to the ruleset's bypass list through its owner. It expires, and it acts as its owner.
+- **A GitHub App**, for an organisation with many projects: one App, added as each ruleset's bypass, with the `bump` job
+    getting a short-lived token from `actions/create-github-app-token`. It needs an organisation owner to set up and a
+    change to the `bump` job, which is why it isn't the default.
+- **A `github-actions[bot]` bypass**: simplest, but a repository ruleset in an organisation rejects it ("Actor GitHub
+    Actions integration must be part of the ruleset source or owner organization").
+
+#### Security features
+
+Under **Settings → Advanced Security** (*Code security* on some plans):
+
+- Turn on **Dependabot alerts**, **Secret scanning** with **Push protection**, and **Private vulnerability reporting**.
+    The shipped `SECURITY.md` asks people to report vulnerabilities through the latter.
+- Leave **Dependabot security updates** and **Dependabot version updates** off: Renovate (above) opens those PRs, and
+    running both opens duplicates.
+- *Optional*: **CodeQL analysis → Default setup**, free for public repositories.
+
+#### Pages and publishing
+
 - **Pages** — **enable once, by hand, before your first release.** Set **Settings → Pages → Source: "GitHub Actions"**.
     CI cannot enable Pages for you: creating the site needs `administration: write`, a permission the default
     `GITHUB_TOKEN` never has. Until you do this the `deploy-docs` job fails; once enabled it stays enabled. Docs are
     then deployed by the official GitHub Pages Actions from the release workflow run — there is no `gh-pages` branch,
-    and only the single current version is published.
+    and only the single current version is published. Also limit the `github-pages` environment's deployment branches to
+    `main` (**Settings → Environments**). If you enable Pages after a release, redeploy the docs without a new one:
+    **Actions → CI/CD → Run workflow** on `main`, with *Rebuild and redeploy the docs site* ticked.
 - **Publishing the package** — *opt-in; unset `PUBLISH_TARGET` means no package is published*:
     - *PyPI via OIDC Trusted Publishing*: set repo **variable** `PUBLISH_TARGET=pypi-oidc` and configure a
         [trusted publisher](https://docs.pypi.org/trusted-publishers/) on PyPI for this repo (workflow file `ci.yml`,
@@ -207,6 +284,38 @@ configure a [GitLab Renovate runner](https://docs.renovatebot.com/modules/platfo
     `ghcr.io/<owner>/<repo>` using the built-in `GITHUB_TOKEN` (the workflow already grants `packages: write`), so no
     extra credentials are needed. Newly created packages are private by default — adjust visibility under the repo's
     **Packages** if you want it public.
+
+#### Who can contribute
+
+On a public repository the ruleset controls what lands on `main`, not who can open a PR. The layers:
+
+- Only people with write access, and the deploy key, can push to the repository.
+- Anyone can open a PR from a fork, unless you limit PRs to collaborators (below).
+- Only people with write access can merge, and the ruleset's checks still apply.
+- Workflows run for a fork's PR get no secrets and a read-only token, wait for your approval (see Actions above), and
+    can't use the `release` environment, which admits only `main`.
+
+So unwanted PRs are noise, not a risk. If you don't want outside contributions at all, **Settings → General → Features**
+has a *Collaborators only* option under *Pull Requests* and a matching one under *Issues*. Leave them open if you want
+outside PRs or use issues for feedback. *Moderation options → Interaction limits* do the same for at most six months,
+which suits a heated moment rather than a policy. Forks of a public repository can't be prevented.
+
+Give most collaborators the *Write* or *Maintain* role and keep admins few: an admin can edit or turn off the ruleset,
+so it binds only the people who aren't admins.
+
+#### How rulesets behave
+
+- Rulesets stack: every ruleset that matches a branch applies, and for the same rule the strictest setting wins.
+- Bypasses are listed per ruleset, and nobody is exempt by default, not even admins.
+- To test a change to a ruleset, create a throwaway ruleset on `ruleset-test/**` with the same rules and bypasses. Push
+    a commit to a `ruleset-test/` branch as a normal user (it must be rejected), then as the bypass actor, e.g. with the
+    deploy key (it must be accepted). Delete the ruleset first, then the branch and any test key: the ruleset's own
+    deletion rule blocks removing the branch.
+
+#### After the setup
+
+Merge PRs as a person, through the UI, and watch the first release run. The release path runs only on `main`, so no PR
+can test it: the first merge with a `feat:` or `fix:` commit is what proves the deploy key, the environment and Pages.
 
 ### If On GitLab...
 
@@ -277,6 +386,24 @@ it calls a change done.
 
 Pull in template improvements with `copier update --trust` from a clean working tree. By default it moves to the latest
 released template tag. Review the diff, then run `uv sync` so the lockfile picks up any dependency changes.
+
+### Upgrading to 0.6 (repository hardening)
+
+Template 0.6 builds the docs site on every PR, smoke-tests the built wheel, ships a `SECURITY.md`, and lets the release
+push through a deploy key. `copier update` brings in the files; three things need your attention on GitHub:
+
+- **Require the new docs check.** The `docs` job now runs on every PR. Add `core-pipeline / docs` to your ruleset's
+    required checks (see [Protect `main` with a ruleset](#protect-main-with-a-ruleset)).
+- **Consider the deploy key.** The `bump` job now runs in a `release` environment and checks out with the
+    `RELEASE_DEPLOY_KEY` secret when it's set. Without the secret, it falls back to `RELEASE_TOKEN` and then the
+    built-in token as before, so nothing breaks. To switch, follow
+    [Let the release push past the ruleset](#let-the-release-push-past-the-ruleset), then remove the old bypass or
+    token.
+- **Set the default workflow token to read-only.** Earlier versions of this guide asked for *Read and write
+    permissions*. That isn't needed: `ci.yml` grants each job what it needs (see [Actions](#actions)).
+
+The new `poe check-wheel` task, which CI runs in the quality gate, builds the wheel and imports it in a clean
+environment. If your package loads files at run time, extend its import line to touch them.
 
 ### Upgrading to 0.5 (agent-neutral `AGENTS.md`)
 

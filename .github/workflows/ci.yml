@@ -39,7 +39,7 @@ jobs:
     uses: ./.github/workflows/reusable-pipeline.yml
     with:
       build_docker: false  # a command-line tool, distributed through PyPI
-      publish_pypi: true
+      publish_pypi: false  # installed from git (see README.md), not from PyPI
     # `inherit` forwards this repo's secrets (e.g. RELEASE_TOKEN) to the called workflow;
     # safe here because both files live in this same repo. zizmor flags blanket inherit.
     secrets: inherit # zizmor: ignore[secrets-inherit]

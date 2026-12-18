@@ -9,11 +9,18 @@ features, a ruleset protecting the default branch, a deploy key for releases, an
 settings file in the repository lists what differs from the defaults, and `check` tells you whenever the repository
 drifts from it.
 
+It isn't published to PyPI: run it straight from this repository's `main` branch with [uv](https://docs.astral.sh/uv/),
+which needs no install.
+
 ```bash
-uvx configure-gh-repo check owner/repo     # compare, change nothing; exit 1 on any difference
-uvx configure-gh-repo apply owner/repo     # show the differences, confirm, change them, check again
-uvx configure-gh-repo init                 # write the defaults to .github/repo-settings.toml to edit
+alias configure-gh-repo='uvx --from git+https://github.com/aidotse/configure-gh-repo configure-gh-repo'
+
+configure-gh-repo check owner/repo     # compare, change nothing; exit 1 on any difference
+configure-gh-repo apply owner/repo     # show the differences, confirm, change them, check again
+configure-gh-repo init                 # write the defaults to .github/repo-settings.toml to edit
 ```
+
+Pin a release by appending its tag (`...configure-gh-repo@v0.1.0`).
 
 Without a repository argument it uses the current directory's. Without `--config` it reads `.github/repo-settings.toml`
 if there is one, and the built-in defaults otherwise.
@@ -23,7 +30,7 @@ if there is one, and the built-in defaults otherwise.
 - The [GitHub CLI](https://cli.github.com) (`gh`), logged in (`gh auth login`) as an **admin** of the repository. The
     tool calls the API through `gh`, so it uses the same login, including SSO-authorised tokens.
 - `ssh-keygen`, only to create the release deploy key.
-- Python 3.11 or newer; [uv](https://docs.astral.sh/uv/) runs it without installing anything (`uvx`).
+- [uv](https://docs.astral.sh/uv/), which fetches Python 3.11 or newer if needed.
 
 ## When to run it
 

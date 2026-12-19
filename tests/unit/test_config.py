@@ -7,7 +7,15 @@ from pathlib import Path
 
 import pytest
 
-from configure_gh_repo.config import Config, ConfigError, dump_config, load_config, parse_config
+from configure_gh_repo.config import (
+    Config,
+    ConfigError,
+    dump_config,
+    load_config,
+    parse_config,
+    read_config,
+    unlisted_keys,
+)
 
 
 def test_defaults_are_the_hardened_baseline() -> None:
@@ -76,3 +84,24 @@ def test_load_config_names_the_file_in_errors(tmp_path: Path) -> None:
 def test_load_config_without_a_file_is_the_defaults() -> None:
     """Load config without a file is the defaults."""
     assert load_config(None) == Config()
+
+
+def test_unlisted_keys_lists_the_defaults_a_file_relies_on() -> None:
+    """Keys a file leaves out are listed, except those that are left alone by default."""
+    missing = unlisted_keys({"merge": {"squash": False}, "release": {"deploy_key": True}})
+    assert "merge.squash" not in missing
+    assert "release.deploy_key" not in missing
+    assert "merge.merge_commit" in missing
+    assert "ruleset.required_checks" in missing
+    assert "merge.auto_merge" not in missing  # None: left alone either way
+    assert "security.codeql" not in missing
+
+
+def test_the_full_init_file_leaves_nothing_unlisted() -> None:
+    """The file `init` writes sets every setting, so nothing depends on a default that could change."""
+    assert unlisted_keys(tomllib.loads(dump_config(Config()))) == []
+
+
+def test_read_config_without_a_file_lists_nothing() -> None:
+    """Without a file, every setting is a default by choice, so there's nothing to point out."""
+    assert read_config(None) == (Config(), [])

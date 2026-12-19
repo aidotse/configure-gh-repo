@@ -1,11 +1,67 @@
 # This repository's own settings, applied with `uv run configure-gh-repo apply` (see README.md).
-# Anything not listed keeps the tool's default.
 
+# Settings for configure-gh-repo: https://github.com/aidotse/configure-gh-repo
+# Keep every key: a key you delete takes the tool's default, which a later version may change.
+# Commented keys are left alone on the repository unless you set them.
+
+# How pull requests are merged (Settings > General > Pull Requests).
+[merge]
+merge_commit = true
+squash = false
+rebase = false
+delete_branch_on_merge = true
+update_branch = true
+# auto_merge = true
+
+# Repository features (Settings > General > Features). Left alone unless set.
+[features]
+# issues = true
+# wiki = true
+# projects = true
+# discussions = true
+
+# GitHub Actions permissions (Settings > Actions > General).
+[actions]
+default_token = "read"  # one of: read, write
+can_approve_prs = false
+sha_pinning_required = true
+fork_pr_approval = "all_external_contributors"  # one of: all_external_contributors, first_time_contributors, first_time_contributors_new_to_github
+
+# Security features (Settings > Advanced Security).
+[security]
+dependabot_alerts = true
+dependabot_security_updates = false
+secret_scanning = true
+push_protection = true
+private_vulnerability_reporting = true
+# codeql = true
+
+# A ruleset protecting the default branch (Settings > Rules > Rulesets).
 [ruleset]
+enabled = true
+name = "Protect default branch"
+required_approvals = 0
+dismiss_stale_reviews = true
+require_code_owner_review = false
+require_thread_resolution = true
 required_checks = ["core-pipeline / quality", "core-pipeline / test-matrix", "core-pipeline / docs"]
+required_checks_source = "github-actions"  # one of: github-actions, any
+strict_checks = true
+admin_bypass = "none"  # one of: none, pull_request, always
+delete_classic_protection = true
 
+# A deploy key for a release job to push past the ruleset, in an environment only the default branch can use.
 [release]
 deploy_key = true
+environment = "release"
+secret = "RELEASE_DEPLOY_KEY"
+key_title = "release (configure-gh-repo)"
 
+# GitHub Pages, deployed by a workflow (Settings > Pages).
 [pages]
 enabled = true
+
+# Who may open pull requests and issues. GitHub has no API for this, so "collaborators" prints a manual step.
+[contributions]
+pull_requests = "everyone"  # one of: everyone, collaborators
+issues = "everyone"  # one of: everyone, collaborators

@@ -6,8 +6,8 @@
 
 Apply and check a hardened baseline of GitHub repository settings: how PRs merge, what Actions may do, security
 features, a ruleset protecting the default branch, a deploy key for releases, and Pages. It works on any repository. A
-settings file in the repository lists what differs from the defaults, and `check` tells you whenever the repository
-drifts from it.
+settings file in the repository lists the settings you want, and `check` tells you whenever the repository drifts from
+it.
 
 It isn't published to PyPI: run it straight from this repository's `main` branch with [uv](https://docs.astral.sh/uv/),
 which needs no install.
@@ -17,7 +17,7 @@ alias configure-gh-repo='uvx --from git+https://github.com/aidotse/configure-gh-
 
 configure-gh-repo check owner/repo     # compare, change nothing; exit 1 on any difference
 configure-gh-repo apply owner/repo     # show the differences, confirm, change them, check again
-configure-gh-repo init                 # write the defaults to .github/repo-settings.toml to edit
+configure-gh-repo init                 # write every setting to .github/repo-settings.toml to edit
 ```
 
 Pin a release by appending its tag (`...configure-gh-repo@v0.1.0`).
@@ -62,8 +62,10 @@ The defaults, and the settings file keys that change them:
 - **`[contributions]`**: everyone may open PRs and issues. `"collaborators"` prints the manual step, since GitHub has no
     API for it.
 
-`configure-gh-repo init -o -` prints every key with its default. A settings file for a project whose CI job is called
-`core-pipeline` and that releases through a deploy key:
+### Keep the settings file complete
+
+Start from `configure-gh-repo init`, which writes every setting with its default, and change what you need. For a
+project whose CI job is called `core-pipeline` and that releases through a deploy key, that's:
 
 ```toml
 [ruleset]
@@ -75,6 +77,14 @@ deploy_key = true
 [pages]
 enabled = true
 ```
+
+A key left out of the file takes the tool's default, and since you run the tool's latest version, a later default can
+change that setting without your file changing. So keep every key in the file. `check` and `apply` list the keys a file
+leaves out. Keys that `init` writes as comments (`auto_merge`, the `[features]` toggles, `codeql`) are left alone on the
+repository unless you set them, so leaving them out changes nothing.
+
+A setting added to the tool after you wrote the file is one of those left-out keys: the report lists it, and you add it
+to the file to pin it.
 
 ### Why these defaults
 

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import argparse
 import sys
+import textwrap
 from pathlib import Path
 from typing import TextIO
 
-from configure_gh_repo.config import DEFAULT_CONFIG_PATH, Config, ConfigError, dump_config, load_config
+from configure_gh_repo.config import DEFAULT_CONFIG_PATH, Config, ConfigError, dump_config, read_config
 from configure_gh_repo.gh import Gh, GhError, current_repo, parse_repo, require_gh
 from configure_gh_repo.model import Result, Status
 from configure_gh_repo.runner import apply_all, check_all
@@ -79,7 +80,16 @@ def _load(path: Path | None, out: TextIO) -> Config:
     if path is None and DEFAULT_CONFIG_PATH.is_file():
         path = DEFAULT_CONFIG_PATH
     print(f"Settings: {path}" if path else "Settings: built-in defaults", file=out)
-    return load_config(path)
+    config, unlisted = read_config(path)
+    if unlisted:
+        # A default can change in a later version of the tool, which would change these settings without the file
+        # changing. Say so, rather than fail: a short file is a valid choice.
+        note = (
+            f"Not in the file, so the tool's defaults apply: {', '.join(unlisted)}. "
+            "List them to pin them; `configure-gh-repo init -o -` prints every setting."
+        )
+        print(textwrap.fill(note, width=100, initial_indent="Note: ", subsequent_indent="  "), file=out)
+    return config
 
 
 def _init(args: argparse.Namespace, out: TextIO) -> int:
@@ -93,7 +103,9 @@ def _init(args: argparse.Namespace, out: TextIO) -> int:
         return EXIT_ERROR
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")
-    print(f"Wrote {target}. Delete the keys you don't need to change; the rest keep their defaults.", file=out)
+    print(
+        f"Wrote {target}. Change what you need, and keep the other keys so later defaults can't change them.", file=out
+    )
     return EXIT_OK
 
 

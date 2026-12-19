@@ -194,6 +194,52 @@ def parse_config(data: dict[str, Any]) -> Config:
     return replace(config, **updates)
 
 
+def unlisted_keys(data: dict[str, Any]) -> list[str]:
+    """List the settings a config file leaves out, so the tool's defaults apply to them.
+
+    Keys whose default is to leave the setting alone (``None``) aren't listed: leaving them out changes nothing.
+
+    Args:
+        data: The parsed TOML document.
+
+    Returns:
+        The missing keys as ``section.key``, in the order :func:`dump_config` writes them.
+    """
+    defaults = Config()
+    missing = []
+    for section in fields(Config):
+        table = data.get(section.name, {})
+        for f in fields(getattr(defaults, section.name)):
+            if f.name not in table and getattr(getattr(defaults, section.name), f.name) is not None:
+                missing.append(f"{section.name}.{f.name}")
+    return missing
+
+
+def read_config(path: Path | None) -> tuple[Config, list[str]]:
+    """Load a config file, and list the settings it leaves to the tool's defaults.
+
+    Args:
+        path: The file to read. ``None`` means the defaults.
+
+    Returns:
+        The resulting settings, and the keys the file doesn't set (see :func:`unlisted_keys`). Without a file, nothing
+        is listed: every setting is a default by choice.
+
+    Raises:
+        ConfigError: If the file isn't valid TOML or doesn't describe valid settings.
+    """
+    if path is None:
+        return Config(), []
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(f"{path}: {exc}") from exc
+    try:
+        return parse_config(data), unlisted_keys(data)
+    except ConfigError as exc:
+        raise ConfigError(f"{path}: {exc}") from exc
+
+
 def load_config(path: Path | None) -> Config:
     """Load a config file, or return the defaults when there is none.
 
@@ -206,16 +252,7 @@ def load_config(path: Path | None) -> Config:
     Raises:
         ConfigError: If the file isn't valid TOML or doesn't describe valid settings.
     """
-    if path is None:
-        return Config()
-    try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
-    except tomllib.TOMLDecodeError as exc:
-        raise ConfigError(f"{path}: {exc}") from exc
-    try:
-        return parse_config(data)
-    except ConfigError as exc:
-        raise ConfigError(f"{path}: {exc}") from exc
+    return read_config(path)[0]
 
 
 def _toml_value(value: object) -> str:
@@ -241,7 +278,8 @@ def dump_config(config: Config) -> str:
     """
     lines = [
         "# Settings for configure-gh-repo: https://github.com/aidotse/configure-gh-repo",
-        "# Delete any key to use the tool's default; commented keys are left alone on the repository.",
+        "# Keep every key: a key you delete takes the tool's default, which a later version may change.",
+        "# Commented keys are left alone on the repository unless you set them.",
     ]
     for section in fields(Config):
         table = getattr(config, section.name)

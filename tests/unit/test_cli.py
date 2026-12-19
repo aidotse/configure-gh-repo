@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from configure_gh_repo.cli import EXIT_DIFF, EXIT_ERROR, EXIT_OK, format_results, run
-from configure_gh_repo.config import Config
+from configure_gh_repo.config import Config, dump_config
 from configure_gh_repo.model import Result, Status
 
 from .conftest import PYMAXQ_LIKE, REPO, FakeGh, configured_responses
@@ -55,6 +55,19 @@ def test_check_reads_the_default_config_file(tmp_path: Path, monkeypatch: pytest
     assert run(["check"], gh=FakeGh(configured_responses(Config())), out=out) == EXIT_DIFF
     assert "Settings: .github/repo-settings.toml" in out.getvalue()
     assert "ruleset.bypass" in out.getvalue()
+    # The short file relies on defaults, which a later version could change: the report says which.
+    note = " ".join(out.getvalue().split())
+    assert "Not in the file, so the tool's defaults apply: merge.merge_commit," in note
+    assert "release.deploy_key," not in note
+
+
+def test_check_with_a_full_config_file_has_no_note(tmp_path: Path) -> None:
+    """A file listing every setting relies on no defaults, so there's nothing to point out."""
+    path = tmp_path / "s.toml"
+    path.write_text(dump_config(Config()))
+    out = io.StringIO()
+    assert run(["check", "-c", str(path)], gh=FakeGh(configured_responses(Config())), out=out) == EXIT_OK
+    assert "Not in the file" not in out.getvalue()
 
 
 def test_a_bad_config_is_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
